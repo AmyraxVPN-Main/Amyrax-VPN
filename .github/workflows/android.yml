@@ -1,0 +1,124 @@
+# The two native cores for Android, made from this repository, and a try of the app on an emulator.
+# Started by hand: Actions > Android > Run workflow. The files are found under "Artifacts" of the run; nothing is released.
+name: Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      cores:
+        description: Build the cores anew (otherwise only the try, with the cores in the repository)
+        type: boolean
+        default: true
+      app_from:
+        description: Number of an earlier run whose app is tried again (empty = build it)
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+env:
+  RUST: "1.99.0"
+  NDK: "26.3.11579264"
+
+jobs:
+  cores:
+    name: Cores for ${{ matrix.abi }}
+    if: ${{ inputs.cores && inputs.app_from == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - { abi: arm64-v8a, target: aarch64-linux-android }
+          - { abi: armeabi-v7a, target: armv7-linux-androideabi }
+          - { abi: x86_64, target: x86_64-linux-android }
+    steps:
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: out
+          key: android-cores-${{ matrix.abi }}-${{ env.RUST }}-${{ hashFiles('core/**') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" "cmake;3.22.1" > /dev/null
+          rustup toolchain install "$RUST" --profile minimal --target ${{ matrix.target }}
+          rustup default "$RUST"
+          cargo install cargo-ndk --locked
+          unset ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_ROOT ANDROID_NDK_LATEST_HOME
+          export RUSTFLAGS="--remap-path-prefix=$PWD=/amyrax --remap-path-prefix=$HOME/.cargo=/cargo"
+          bash core/build-android.sh -Abi ${{ matrix.abi }} -Core Pow
+          bash core/build-android.sh -Abi ${{ matrix.abi }} -Core Direct
+          mkdir -p "out/${{ matrix.abi }}"
+          cp core/android-libs/${{ matrix.abi }}/*.so "out/${{ matrix.abi }}/"
+          "$ANDROID_HOME/ndk/$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded out/${{ matrix.abi }}/*.so
+          sha256sum out/${{ matrix.abi }}/*.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cores-${{ matrix.abi }}
+          path: out
+          if-no-files-found: error
+          retention-days: 14
+
+  app:
+    name: App for the try
+    needs: cores
+    if: ${{ !cancelled() && !failure() && inputs.app_from == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - if: inputs.cores
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cores-*
+          path: app/src/main/jniLibs
+          merge-multiple: true
+      - name: Tests and package
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" "cmake;3.22.1" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          bash ./gradlew :app:testReleaseUnitTest :app:packageRelease --console=plain
+          tools="$ANDROID_HOME/build-tools/35.0.0"; apk="$(ls app/build/outputs/apk/release/*x86_64*.apk)"
+          keytool -genkeypair -keystore try.p12 -storetype PKCS12 -storepass android -alias try -keyalg RSA -keysize 2048 -dname "CN=Only for this try"
+          "$tools/zipalign" -f -p 4 "$apk" aligned.apk
+          "$tools/apksigner" sign --ks try.p12 --ks-pass pass:android --out try.apk aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-for-the-try
+          path: try.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # On a machine of its own: the build leaves too little room and memory for an emulator.
+  try:
+    name: Try on an emulator
+    needs: app
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-for-the-try
+          run-id: ${{ inputs.app_from || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Make room on this machine
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk"
+          df -h "$ANDROID_HOME" | tail -1; free -m | sed -n 2p
+      - name: Install it, open it, connect
+        timeout-minutes: 14
+        run: bash scripts/try-android.sh try.apk shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-try
+          path: shots
+          retention-days: 14

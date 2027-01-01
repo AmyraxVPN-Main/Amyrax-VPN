@@ -1,0 +1,34 @@
+# Copyright (c) 2026 Amyrax VPN
+# SPDX-License-Identifier: AGPL-3.0-only
+# Third-party rights and attributions are preserved.
+
+[package]
+name = "amyrax-direct-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "AGPL-3.0-only"
+authors = ["Amyrax VPN"]
+repository = "https://github.com/AmyraxVPN-Main/Amyrax-VPN"
+
+[lib]
+name = "Direct"
+crate-type = ["cdylib"]
+
+[dependencies]
+route_support = { package = "aether", path = "../aether", default-features = false, features = ["direct-support"] }
+tokio = { version = "1.52", features = ["net", "rt", "sync", "time"] }
+futures = "0.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tokio = { version = "1.52", features = ["macros", "test-util"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+strip = true

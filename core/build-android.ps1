@@ -1,0 +1,178 @@
+# Copyright (c) 2026 Amyrax VPN
+# SPDX-License-Identifier: AGPL-3.0-only
+# Third-party rights and attributions are preserved.
+
+[CmdletBinding()]
+param(
+    [ValidateSet('arm64-v8a', 'armeabi-v7a', 'x86_64')]
+    [string]$Abi = 'arm64-v8a',
+    [int]$Api = 24,
+    [ValidateSet('Pow', 'Direct')]
+    [string]$Core = 'Pow'
+)
+
+$ErrorActionPreference = 'Stop'
+
+# Map Android ABI to Rust target triple
+$targetTriple = switch ($Abi) {
+    "arm64-v8a" { "aarch64-linux-android" }
+    "armeabi-v7a" { "armv7-linux-androideabi" }
+    "x86_64" { "x86_64-linux-android" }
+}
+
+# Map Android ABI to Clang target prefix
+$clangPrefix = switch ($Abi) {
+    "arm64-v8a" { "aarch64-linux-android" }
+    "armeabi-v7a" { "armv7a-linux-androideabi" }
+    "x86_64" { "x86_64-linux-android" }
+}
+$includeArch = switch ($Abi) {
+    'arm64-v8a' { 'aarch64-linux-android' }
+    'armeabi-v7a' { 'arm-linux-androideabi' }
+    'x86_64' { 'x86_64-linux-android' }
+}
+
+# Ensure Rust target is installed
+$installedTargets = & rustup target list --installed
+if ($LASTEXITCODE -ne 0 -or $targetTriple -notin $installedTargets) {
+    Write-Host "Error: Rust target $targetTriple is not installed." -ForegroundColor Red
+    Write-Host "Please run: rustup target add $targetTriple" -ForegroundColor Yellow
+    exit 1
+}
+
+$rustEnvSuffix = $targetTriple.ToUpper().Replace("-", "_")
+
+$root = (Split-Path $PSScriptRoot -Parent).Replace('\', '/')
+$crate = (Join-Path $PSScriptRoot 'aether').Replace('\', '/')
+$target = (Join-Path $crate 'target-android').Replace('\', '/')
+
+# Locate Android SDK
+$sdk = $env:ANDROID_HOME
+if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
+if (-not $sdk) { $sdk = Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
+$sdk = $sdk.Replace('\', '/')
+
+$ndkBase = Join-Path $sdk 'ndk'
+$ndkVersion = "26.3.11579264"
+$ndk = (Join-Path $ndkBase $ndkVersion).Replace('\', '/')
+
+if (-not (Test-Path -LiteralPath $ndk)) {
+    $ndk = (Get-ChildItem -Path $ndkBase | Select-Object -First 1).FullName.Replace('\', '/')
+}
+
+$bin = (Join-Path $ndk 'toolchains/llvm/prebuilt/windows-x86_64/bin').Replace('\', '/')
+
+# Locate CMake
+$cmake = (Join-Path $sdk 'cmake/3.22.1/bin/cmake.exe').Replace('\', '/')
+if (-not (Test-Path -LiteralPath $cmake)) {
+    $cmake = (Get-Command cmake.exe -ErrorAction SilentlyContinue).Source
+}
+
+if (-not $ndk -or -not $bin -or -not $cmake) {
+    throw "Android build requirements missing (NDK or CMake). SDK path: $sdk"
+}
+
+$env:ANDROID_NDK_HOME = $ndk
+$env:ANDROID_NDK_ROOT = $ndk
+$env:CMAKE = $cmake
+$env:CMAKE_GENERATOR = 'Ninja'
+$env:CARGO_TARGET_DIR = $target
+$env:PATH = "$(($cmake | Split-Path).Replace('\', '/'));$env:PATH"
+
+function Find-BoringSsl {
+    Get-ChildItem -LiteralPath (Join-Path $target "$targetTriple/release/build").Replace('\', '/') -Directory -Filter 'boring-sys-*' -ErrorAction SilentlyContinue |
+        ForEach-Object { (Join-Path $_.FullName 'out').Replace('\', '/') } |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_ 'build/libssl.a').Replace('\', '/') } |
+        Select-Object -Last 1
+}
+
+$lockText = [IO.File]::ReadAllText((Join-Path $crate 'Cargo.lock')).Replace("`r", '')
+$boringVersion = [regex]::Match($lockText, 'name = "boring-sys"\nversion = "([^"]+)"').Groups[1].Value
+if (-not $boringVersion) { throw 'Cargo.lock names no boring-sys version.' }
+$boringStamp = "boring-sys $boringVersion; $(Split-Path $ndk -Leaf); api $Api"
+$boringStampFile = Join-Path $target "$targetTriple.boringssl.txt"
+$boringGate = New-Object Threading.Mutex($false, 'Local\amyrax-android-boringssl')
+try { [void]$boringGate.WaitOne() } catch [Threading.AbandonedMutexException] { }
+try {
+    $bsslOut = Find-BoringSsl
+    if (-not $bsslOut -or -not (Test-Path -LiteralPath $boringStampFile) -or [IO.File]::ReadAllText($boringStampFile) -ne $boringStamp) {
+        Push-Location $crate
+        try {
+            $ErrorActionPreference = 'Continue'
+            $oldNativeErrorPreference = $PSNativeCommandUseErrorActionPreference
+            $PSNativeCommandUseErrorActionPreference = $false
+            & cargo ndk -t $Abi --platform $Api build --release --lib
+            $bootstrapExit = $LASTEXITCODE
+            $PSNativeCommandUseErrorActionPreference = $oldNativeErrorPreference
+            $ErrorActionPreference = 'Stop'
+        }
+        finally {
+            Pop-Location
+        }
+        $bsslOut = Find-BoringSsl
+        if (-not $bsslOut) {
+            throw "BoringSSL bootstrap failed before static libraries were produced (cargo exit $bootstrapExit)."
+        }
+        [IO.File]::WriteAllText($boringStampFile, $boringStamp)
+    }
+}
+finally {
+    $boringGate.ReleaseMutex()
+}
+
+$sysroot = (Join-Path $ndk 'toolchains/llvm/prebuilt/windows-x86_64/sysroot').Replace('\', '/')
+$env:BORING_BSSL_PATH = (Join-Path $bsslOut 'build').Replace('\', '/')
+$env:BORING_BSSL_INCLUDE_PATH = (Join-Path $bsslOut 'boringssl/src/include').Replace('\', '/')
+$env:BORING_BSSL_ASSUME_PATCHED = '1'
+$env:CLANG_PATH = (Join-Path $bin 'clang.exe').Replace('\', '/')
+
+$rustEnvSuffix = $targetTriple.ToUpper().Replace('-', '_')
+$rustTargetSuffix = $targetTriple.Replace('-', '_')
+Set-Item "Env:CARGO_TARGET_${rustEnvSuffix}_LINKER" (Join-Path $bin 'clang.exe').Replace('\', '/')
+Set-Item "Env:CARGO_TARGET_${rustEnvSuffix}_AR" (Join-Path $bin 'llvm-ar.exe').Replace('\', '/')
+Set-Item "Env:AR_$rustTargetSuffix" (Get-Item "Env:CARGO_TARGET_${rustEnvSuffix}_AR").Value.Replace('\', '/')
+Set-Item "Env:CC_$rustTargetSuffix" (Join-Path $bin 'clang.exe').Replace('\', '/')
+Set-Item "Env:CXX_$rustTargetSuffix" (Join-Path $bin 'clang++.exe').Replace('\', '/')
+Set-Item "Env:CFLAGS_$rustTargetSuffix" "--target=$clangPrefix$Api"
+Set-Item "Env:CXXFLAGS_$rustTargetSuffix" "--target=$clangPrefix$Api"
+Set-Item "Env:BINDGEN_EXTRA_CLANG_ARGS_$rustTargetSuffix" "--target=$clangPrefix$Api --sysroot=$sysroot -I$sysroot/usr/include/$includeArch"
+
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+$flags = @("$env:RUSTFLAGS" -split '\s+' | Where-Object { $_ }) + @(
+    '-C', "link-arg=--target=$clangPrefix$Api",
+    '-C', 'link-arg=-Wl,-z,max-page-size=16384',
+    '-C', 'link-arg=-Wl,-z,common-page-size=16384',
+    "--remap-path-prefix=$env:USERPROFILE=home",
+    "--remap-path-prefix=$cargoHome=cargo",
+    "--remap-path-prefix=$(Split-Path $PSScriptRoot -Parent)=amyrax"
+)
+$env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]0x1f
+
+$coreTarget = "$target/$($Core.ToLower())-$Abi"
+$env:CARGO_TARGET_DIR = $coreTarget
+
+Push-Location $crate
+try {
+    if ($Core -eq 'Direct') {
+        & cargo rustc --manifest-path ../direct/Cargo.toml --locked --release --lib --target $targetTriple -- '-C' 'link-arg=-Wl,-soname,libDirect.so'
+        $fileName = 'libDirect.so'
+    } else {
+        & cargo rustc --locked --release --lib --target $targetTriple -- '-C' 'link-arg=-Wl,-soname,libaether.so'
+        $fileName = 'libaether.so'
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "cargo build failed for $Core on $Abi"
+    }
+    $library = (Join-Path $coreTarget "$targetTriple/release/$fileName").Replace('\', '/')
+    foreach ($destination in @(
+        (Join-Path $root "core/android-libs/$Abi"),
+        (Join-Path $root "app/src/main/jniLibs/$Abi")
+    )) {
+        $destPath = $destination.Replace('\', '/')
+        New-Item -ItemType Directory -Path $destPath -Force | Out-Null
+        Copy-Item -LiteralPath $library -Destination (Join-Path $destPath $fileName).Replace('\', '/') -Force
+    }
+}
+finally {
+    Pop-Location
+}

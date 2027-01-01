@@ -1,0 +1,196 @@
+# The Windows version, made on a clean Windows machine of GitHub from nothing but this repository and pinned sources.
+# Started by hand: Actions > Windows > Run workflow. The files are found under "Artifacts" of the run; nothing is released.
+name: Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      engines_from:
+        description: Number of an earlier run whose engines are used again (empty = build them)
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: powershell
+
+env:
+  RUST: "1.99.0"
+  GO: "1.26.10"
+
+jobs:
+  cores:
+    name: Cores (PoW and Direct)
+    if: inputs.engines_from == ''
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: desktop/runtime/windows-x64
+          key: cores-${{ env.RUST }}-${{ hashFiles('core/**', 'app/src/main/cpp/aether_jni.cpp', 'desktop/native/jni/**') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install $env:RUST --profile minimal --target x86_64-pc-windows-msvc
+          rustup default $env:RUST
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          .\core\build-windows.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engines-cores
+          path: |
+            desktop/runtime/windows-x64/aether*.dll
+            desktop/runtime/windows-x64/*irect*.dll
+            desktop/runtime/windows-x64/cores.inputs.sha256
+          if-no-files-found: error
+          retention-days: 3
+
+  openvpn:
+    name: OpenVPN
+    if: inputs.engines_from == ''
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: desktop/runtime/windows-x64
+          key: openvpn-${{ hashFiles('desktop/native/openvpn/**') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: .\desktop\native\openvpn\build.ps1
+      - if: failure()
+        run: Get-Content desktop\build\engines\openvpn\rebuild\build.log -Tail 80
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engines-openvpn
+          path: desktop/runtime/windows-x64/amyrax-openvpn*
+          if-no-files-found: error
+          retention-days: 3
+
+  programs:
+    name: ${{ matrix.name }}
+    if: inputs.engines_from == ''
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Tunnel and proxy helper", id: tunnel, scripts: 'tunnel\build.ps1 -Test; guard\build.ps1 -Test' }
+          - { name: "Tor and its transports", id: tor, scripts: 'tor\fetch.ps1; pt\build.ps1' }
+          - { name: "ByeDPI", id: byedpi, scripts: 'byedpi\build.ps1' }
+          - { name: "Xray", id: xray, scripts: 'xray\build.ps1' }
+          - { name: "Psiphon", id: psiphon, scripts: 'psiphon\build.ps1' }
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO }}
+          cache: false
+      - if: matrix.id == 'tunnel'
+        run: |
+          rustup toolchain install $env:RUST --profile minimal --target x86_64-pc-windows-msvc
+          rustup default $env:RUST
+      - name: Names and icons that Windows shows
+        run: .\desktop\native\about.ps1
+      - name: Build
+        timeout-minutes: 20
+        run: |
+          foreach ($script in '${{ matrix.scripts }}'.Split(';')) {
+              Write-Host "== $($script.Trim())"
+              Invoke-Expression ".\desktop\native\$($script.Trim())"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engines-${{ matrix.id }}
+          path: |
+            desktop/runtime/windows-x64/*.exe
+            desktop/runtime/windows-x64/wintun.dll
+          if-no-files-found: error
+          retention-days: 3
+      # The copies in the repository are taken from here.
+      - if: matrix.id == 'tunnel'
+        uses: actions/upload-artifact@v4
+        with:
+          name: names
+          path: |
+            desktop/native/*/amyrax-*.res
+            desktop/native/*/amyrax-*.syso
+          retention-days: 14
+
+  tests:
+    name: Tests
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          .\gradlew.bat -p desktop test -PamyraxTarget=windows --console=plain
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: desktop/build/reports/tests
+          retention-days: 14
+
+  package:
+    name: App and installer
+    needs: [cores, openvpn, programs]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: engines-*
+          path: desktop/runtime/windows-x64
+          merge-multiple: true
+          run-id: ${{ inputs.engines_from || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Helper of the installer
+        run: .\desktop\packaging\windows\build-setup-helper.ps1
+      - name: Installer and zip
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          rustup toolchain install $env:RUST --profile minimal; rustup default $env:RUST
+          .\gradlew.bat -p desktop packageWindows -PamyraxTarget=windows --console=plain
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem desktop\build\windows -File | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AmyraxVPN-windows
+          path: |
+            desktop/build/windows/*.msi
+            desktop/build/windows/*.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install it, open it, look at it
+        run: .\desktop\packaging\windows\try-installer.ps1 -Out shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: |
+            shots
+            desktop/packaging/windows/setup-helper.*
+          retention-days: 14

@@ -1,0 +1,6 @@
+# What the phone should compile ahead of time, so that the first visit to a page is as smooth as the later ones.
+HSPLcom/amyrax/app/ui/**->**(**)**
+HSPLcom/amyrax/app/smart/**->**(**)**
+HSPLcom/amyrax/app/core/**->**(**)**
+Lcom/amyrax/app/ui/**;
+Lcom/amyrax/app/smart/**;

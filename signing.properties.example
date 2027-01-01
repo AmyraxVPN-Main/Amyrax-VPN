@@ -1,0 +1,5 @@
+# Copy to signing.properties (never committed) and fill in. The path is read from the folder of this file.
+storeFile=amyrax-release.jks
+storePassword=
+keyAlias=amyrax
+keyPassword=

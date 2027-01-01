@@ -1,0 +1,26 @@
+// The name that Windows shows for this program. After a change: ..\about.ps1
+1 VERSIONINFO
+FILEVERSION 26,7,28,0
+PRODUCTVERSION 26,7,28,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Amyrax VPN"
+            VALUE "FileDescription", "Xray-core, built for Amyrax VPN"
+            VALUE "LegalCopyright", "Xray-core by Project X, MPL-2.0, see THIRD_PARTY_NOTICES.md"
+            VALUE "ProductName", "Amyrax VPN"
+            VALUE "InternalName", "amyrax-xray"
+            VALUE "OriginalFilename", "amyrax-xray.exe"
+            VALUE "FileVersion", "26.7.28"
+            VALUE "ProductVersion", "26.7.28"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 0x04B0
+    END
+END

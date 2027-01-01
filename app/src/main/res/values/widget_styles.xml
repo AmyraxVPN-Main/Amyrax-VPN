@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="WidgetSmall">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="android:textColor">@color/widget_quiet</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="WidgetValue" parent="WidgetSmall">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/widget_ink</item>
+        <item name="android:textSize">12.5sp</item>
+    </style>
+    <style name="WidgetGoal">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@color/widget_quiet</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="WidgetGoal.On">
+        <item name="android:background">@drawable/widget_choice_on</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/widget_accent</item>
+    </style>
+</resources>

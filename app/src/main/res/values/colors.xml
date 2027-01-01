@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window">#F4F5FA</color>
+    <color name="notification_accent">#6C5CFF</color>
+    <color name="widget_surface">#F7FFFFFF</color>
+    <color name="widget_line">#12141433</color>
+    <color name="widget_well">#0A2A1FA0</color>
+    <color name="widget_chosen">#1F5B45F0</color>
+    <color name="widget_wave">#FF7C66FF</color>
+    <color name="widget_plate">#FFFFFFFF</color>
+    <color name="widget_ink">#FF14151C</color>
+    <color name="widget_quiet">#FF63657A</color>
+    <color name="widget_accent">#FF5B45F0</color>
+</resources>

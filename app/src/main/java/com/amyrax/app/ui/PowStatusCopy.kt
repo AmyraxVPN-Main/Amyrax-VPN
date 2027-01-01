@@ -1,0 +1,91 @@
+package com.amyrax.app.ui
+
+import com.amyrax.app.engine.pow.PowCoreConfig
+import com.amyrax.app.engine.pow.PowPhase
+
+internal object PowStatusCopy {
+    fun h3ScanStage(persian: Boolean, text: String): String? {
+        val stage = text.removePrefix("${PowCoreConfig.H3_NEW_METHOD_LABEL}: ")
+        if (stage == text) return null
+        if (!persian) return stage
+        return when {
+            stage == "Scanning IP addresses" -> "در حال جست‌وجوی آی‌پی"
+            stage == "Testing tunnel traffic" -> "در حال آزمایش ترافیک تونل"
+            stage == "Comparing responsive IPs" -> "در حال مقایسهٔ آی‌پی‌های پاسخ‌گو"
+            stage.startsWith("Selected IP ") ->
+                "آی‌پی انتخاب شد ${homeLtr(stage.removePrefix("Selected IP "))}"
+            stage == "No usable IP found" -> "آی‌پی قابل استفاده پیدا نشد"
+            else -> null
+        }
+    }
+
+    fun connectingHint(
+        persian: Boolean,
+        percent: Int,
+        phase: PowPhase,
+        detail: String,
+        showRouteProgress: Boolean,
+    ): String {
+        val trimmed = detail.trim()
+        h3ScanStage(persian, trimmed)?.let { return it }
+        if (persian) return persianDetail(trimmed, phase, percent, showRouteProgress)
+        if (trimmed.isNotEmpty()) return trimmed
+        return when (phase) {
+            PowPhase.OUTER -> "Connecting..."
+            PowPhase.INNER -> "Starting secure tunnel..."
+            PowPhase.BRIDGING -> "Almost ready..."
+            else -> "Connecting PoW…"
+        }
+    }
+
+    fun noNewKey(persian: Boolean, detail: String): String? = when {
+        "too many registrations" !in detail && "429 Too Many" !in detail -> null
+        persian -> "سرور فعلاً به این اینترنت کلید تازه نمی‌دهد. چند دقیقه دیگر دوباره امتحان کنید، یا موتور " +
+            "${homeLtr("Tor")} یا ${homeLtr("Xray")} را انتخاب کنید."
+        else -> "No new key for this address right now. Try again in a few minutes, or choose Tor or Xray."
+    }
+
+    fun keyFailure(persian: Boolean, detail: String, fallback: String): String = when (ConnectFailureCopy.family(detail)) {
+        ConnectFailureCopy.Family.CLOCK, ConnectFailureCopy.Family.NO_NETWORK, ConnectFailureCopy.Family.NO_NEW_KEY ->
+            ConnectFailureCopy.text(persian, detail)
+        else -> fallback
+    }
+
+    fun errorHint(persian: Boolean, detail: String): String? {
+        if (detail.isBlank()) return null
+        noNewKey(persian, detail)?.let { return it }
+        return if (persian) persianDetail(detail, PowPhase.FAILED, 0, false) else detail
+    }
+
+    fun warpInstead(): String = "سایفون وصل نشد؛ اینترنت از راه ${homeLtr("WARP")} وصل است"
+
+    private fun persianDetail(
+        detail: String,
+        phase: PowPhase,
+        percent: Int,
+        showRouteProgress: Boolean,
+    ): String {
+        val trimmed = detail.trim()
+        return when {
+            trimmed.startsWith("Connecting MASQUE") -> "دارم به ${homeLtr("MASQUE")} وصل میشم"
+            trimmed.startsWith("Connecting WireGuard") -> "دارم به ${homeLtr(PowCoreConfig.WIREGUARD_C6_LABEL)} وصل میشم"
+            trimmed.startsWith("Connecting WoW") -> "دارم به ${homeLtr("WoW")} وصل میشم"
+            trimmed.startsWith("Starting Psiphon") -> "دارم تونل امن رو روشن می‌کنم"
+            trimmed.startsWith("Trying") -> "نشد، دارم راه بعدی رو امتحان می‌کنم"
+            trimmed.startsWith("Routing device") -> "دارم اینترنت گوشیت رو وصل می‌کنم"
+            trimmed.startsWith("PoW ready. WARP only") -> warpInstead()
+            trimmed.startsWith("PoW ready") -> "${homeLtr("PoW")} وصله، برو حالشو ببر"
+            trimmed.startsWith("Starting PoW") -> "دارم ${homeLtr("PoW")} رو روشن می‌کنم"
+            trimmed.startsWith("Creating device") -> "دارم ${homeLtr("VPN")} گوشیت رو می‌سازم"
+            trimmed.startsWith("SIM changed") -> "سیم‌کارت عوض شد؛ دارم دوباره وصل می‌کنم…"
+            trimmed.startsWith("Reconnecting after") -> "دارم دوباره وصل میشم..."
+            trimmed.startsWith("Reconnecting") -> "دارم دوباره وصل میشم"
+            trimmed.isNotEmpty() -> homeLtr(trimmed)
+            phase == PowPhase.OUTER -> "دارم وصل میشم..."
+            phase == PowPhase.INNER -> "یه لحظه، دارم تونل رو راه میندازم..."
+            percent in 1..99 -> "${homeLtr("PoW")} $percent% ..."
+            showRouteProgress -> "دارم ${homeLtr("PoW")} رو روشن می‌کنم..."
+            else -> "دارم ${homeLtr("PoW")} رو روشن می‌کنم..."
+        }
+    }
+}
