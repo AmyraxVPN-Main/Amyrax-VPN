@@ -139,11 +139,6 @@ Switch to Unrestricted. Some sites are strict about IP addresses and no route wo
 It is free, needs no account and contains no analytics. Logs and crash reports stay on your device unless you send them yourself. Connections run through Cloudflare WARP, Psiphon, Tor and free public configs, so their own privacy policies apply as well.
 </details>
 
-<details><summary><b>iPhone or Mac?</b></summary>
-<br>
-Not yet. News about other versions will be in the <a href="https://t.me/AmyraxVPN">Telegram channel</a>.
-</details>
-
 <details><summary><b>How do I know the file is genuine?</b></summary>
 <br>
 Download it only from this page. Every release has a <code>SHA256SUMS.txt</code>; the SHA-256 of your file must match the one in it.
