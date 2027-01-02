@@ -86,6 +86,7 @@ data class SmartCatalog(
     val tor: Set<String> = emptySet(),
     /** Set while the user has OpenDirect switched on: Direct then leaves through its relays only. */
     val openDirect: Set<String>? = null,
+    val openVpn: Boolean = true,
 ) {
     /** What the location list shows. An exit in Iran helps nobody here, though VPN Gate has some. */
     val countries: Set<String> get() = riseup + psiphon + gate + tor + openDirect.orEmpty() - "ir"

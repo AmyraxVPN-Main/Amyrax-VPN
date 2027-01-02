@@ -7,7 +7,9 @@ internal object PlatformFeatures {
     /** The system this app was made for, as files on the app's page name it. */
     val SYSTEM = OwnSystem.NAME.lowercase()
 
-    const val PER_APP_ROUTING = true
+    val WHOLE_COMPUTER = SYSTEM != "macos"
+    val OPENVPN_EXITS = SYSTEM != "macos"
+    val PER_APP_ROUTING = WHOLE_COMPUTER
     const val NOTIFICATIONS = false
     const val HOME_SCREEN_EXTRAS = false
     const val BATTERY_MANAGEMENT = false

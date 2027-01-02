@@ -4,6 +4,8 @@ internal object PlatformFeatures {
     /** The system this app was made for, as files on the app's page name it. */
     const val SYSTEM = "android"
 
+    const val OPENVPN_EXITS = true
+
     const val PER_APP_ROUTING = true
 
     const val NOTIFICATIONS = true

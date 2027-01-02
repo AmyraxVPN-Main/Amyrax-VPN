@@ -30,6 +30,7 @@ core/android-libs/
 /desktop/.kotlin/
 /desktop/tools/
 /desktop/runtime/linux-x64/
+/desktop/runtime/macos-*/
 /desktop/native/**/target/
 /signing.properties
 /signing/

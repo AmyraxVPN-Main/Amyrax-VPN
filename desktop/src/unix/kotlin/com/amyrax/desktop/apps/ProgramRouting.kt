@@ -41,7 +41,7 @@ internal class ProgramRouting(
         val chosen = chosen()
         if (chosen.mode == SplitMode.ALL) return chosen
         val first = if (chosen.mode == SplitMode.ONLY) always else emptyList()
-        val files = chosen.apps.mapNotNull { Programs.entry(it)?.program }
+        val files = chosen.apps.mapNotNull(Programs::executable)
         return Split(chosen.mode, (first + chosen.apps + files).distinct().take(MAX)).normalised()
     }
 

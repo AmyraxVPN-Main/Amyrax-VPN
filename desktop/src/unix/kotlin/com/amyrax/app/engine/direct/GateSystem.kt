@@ -16,6 +16,7 @@ internal object GateSystem {
 
     /** Where the packets of OpenVPN come out: a socket file. Its path must be short. */
     fun packetName(random: String, temporary: File): String {
+        check(!com.amyrax.desktop.system.OwnSystem.mac) { "OpenVPN exits are unavailable on macOS" }
         val folder = System.getenv("XDG_RUNTIME_DIR")?.let(::File)?.takeIf { it.isDirectory && it.canWrite() } ?: temporary
         return File(folder, "amyrax-gate-${random.take(16)}").path
     }

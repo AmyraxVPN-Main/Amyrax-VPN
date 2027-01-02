@@ -17,6 +17,7 @@ import com.amyrax.app.engine.pow.PowRegions
 import com.amyrax.app.engine.tor.TorEngineSettings
 import com.amyrax.app.engine.tor.TorEngineStore
 import com.amyrax.app.engine.tor.TorExitCountry
+import com.amyrax.app.platform.PlatformFeatures
 import com.amyrax.app.profiles.ProfileStore
 import com.amyrax.app.profiles.ProxyProfile
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,13 +112,17 @@ class SmartConnectStore private constructor(context: Context) {
     }
 
     fun catalog(): SmartCatalog {
-        RiseupDirectory.loadCountries(app)
-        GateDirectory.loadCountries(app)
+        val openVpn = PlatformFeatures.OPENVPN_EXITS
+        if (openVpn) {
+            RiseupDirectory.loadCountries(app)
+            GateDirectory.loadCountries(app)
+        }
         val direct = DirectEngineStore.get(app).snapshot()
         return SmartCatalog(
-            riseup = RiseupDirectory.countries.value.codes(),
+            openVpn = openVpn,
+            riseup = if (openVpn) RiseupDirectory.countries.value.codes() else emptySet(),
             psiphon = PowRegions.options(PowEngineStore.get(app).availableRegions()).codes(),
-            gate = GateDirectory.countries.value.codes(),
+            gate = if (openVpn) GateDirectory.countries.value.codes() else emptySet(),
             tor = TorExitCountry.RECOMMENDED.codes(),
             openDirect = if (direct.openRung) OpenRungDirectory.countries.value.codes() else null,
         )

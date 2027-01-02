@@ -37,7 +37,8 @@ internal class SingleInstance private constructor(
         private const val SHOWN = '+'.code.toByte()
 
         fun acquire(dataDir: File, waitMs: Int = WAIT_MS, onShow: () -> Boolean): SingleInstance? {
-            dataDir.mkdirs()
+            val created = dataDir.mkdirs()
+            if (created) com.amyrax.desktop.system.OwnSystem.chmod(dataDir.path, 0x1C0)
             val file = try {
                 FileChannel.open(File(dataDir, "app.lock").toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE)
             } catch (error: IOException) {

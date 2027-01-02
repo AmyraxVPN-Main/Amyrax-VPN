@@ -10,15 +10,16 @@ import java.nio.file.attribute.PosixFilePermission
 
 /** What every system does in its own way. The same words exist for Windows. */
 internal object OwnSystem {
-    const val NAME = "Linux"
+    val mac = OwnPackage.SUFFIX.startsWith("macos-")
+    val NAME = if (mac) "macOS" else "Linux"
 
-    private const val CLOCK_BOOTTIME = 7
+    private val bootClock = if (mac) 6 else 7 // Darwin CLOCK_MONOTONIC, Linux CLOCK_BOOTTIME
     private val time = ThreadLocal.withInitial { Memory(16) }
 
     /** Time since the start of the computer, with the time in which it slept. */
     fun sinceBootNanos(): Long {
         val now = time.get()
-        if (LibC.clock_gettime(CLOCK_BOOTTIME, now) != 0) return System.nanoTime()
+        if (LibC.clock_gettime(bootClock, now) != 0) return System.nanoTime()
         return now.getLong(0) * 1_000_000_000L + now.getLong(8)
     }
 
@@ -43,10 +44,10 @@ internal object OwnSystem {
 
     fun unseal(bytes: ByteArray): ByteArray = bytes
 
-    val maker: String? get() = board("sys_vendor")
-    val model: String? get() = board("product_name")
+    val maker: String? get() = if (mac) "Apple" else board("sys_vendor")
+    val model: String? get() = if (mac) "Mac" else board("product_name")
     val release: String
-        get() = runCatching {
+        get() = if (mac) "macOS ${System.getProperty("os.version")}" else runCatching {
             File("/etc/os-release").readLines().first { it.startsWith("PRETTY_NAME=") }.substringAfter('=').trim('"')
         }.getOrNull() ?: "Linux ${System.getProperty("os.version")}"
 

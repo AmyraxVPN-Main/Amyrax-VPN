@@ -1,0 +1,75 @@
+name: macOS
+
+on:
+  push:
+    branches: ['**']
+    tags: ['macos-v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test on Apple Silicon
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.10'
+          cache: false
+      - name: Build native engines
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal
+          rustup default 1.97.1
+          desktop/native/build-macos.sh
+      - name: Test and package
+        run: ./gradlew -p desktop test packageMac --console=plain
+      - name: Verify the archived app and generate checksum
+        working-directory: desktop/build/macos
+        run: |
+          ditto -x -k AmyraxVPN-*-macos-arm64.zip "$RUNNER_TEMP/check"
+          codesign --verify --deep --strict "$RUNNER_TEMP/check/AmyraxVPN.app"
+          shasum -a 256 AmyraxVPN-*-macos-arm64.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AmyraxVPN-macos-arm64
+          path: |
+            desktop/build/macos/*-macos-arm64.zip
+            desktop/build/macos/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/macos-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AmyraxVPN-macos-arm64
+      - name: Publish the versioned Mac ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#macos-v}"
+          zip="AmyraxVPN-$version-macos-arm64.zip"
+          test -f "$zip"
+          sha256sum --check SHA256SUMS.txt
+          # Keep the existing Android, Windows and Linux /releases/latest links working.
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+            --title "Amyrax VPN $version for macOS (Apple Silicon)" \
+            --notes "Requires macOS 13 or later on Apple Silicon. Unzip the app and move it to Applications. This build is ad hoc signed and has no Apple notarization, so macOS may block it. Only apps that use the configured web proxy are covered. There is no device-wide tunnel." \
+            "$zip" SHA256SUMS.txt
