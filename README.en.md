@@ -4,6 +4,7 @@
 <a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-arm64-v8a.apk"><img src=".github/readme/android-en.webp" width="49%" alt="Get it for Android"></a>
 <a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.msi"><img src=".github/readme/windows-en.webp" width="49%" alt="Get it for Windows"></a>
 <a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-linux-x64.tar.gz"><img src=".github/readme/linux-en.webp" width="49%" alt="Get it for Linux"></a>
+<a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/download/macos-v1.0.0/AmyraxVPN-1.0.0-macos-arm64.zip"><img src=".github/readme/macos-en.webp" width="49%" alt="Get it for macOS on Apple Silicon"></a>
 <a href="https://t.me/AmyraxVPN"><img src=".github/readme/channel-en.webp" width="49%" alt="Telegram channel: t.me/AmyraxVPN"></a>
 </p>
 
@@ -13,13 +14,13 @@
 <a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/AmyraxVPN-Main/Amyrax-VPN/total?label=downloads&color=2FB98A&style=flat-square&labelColor=14121F"></a>
 <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPLv3-8E7BFF?style=flat-square&labelColor=14121F"></a>
 
-[فارسی](./README.md) · **English** · [All files](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest)
+[فارسی](./README.md) · **English** · [All files](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases)
 
 </div>
 
 ## Just press the button
 
-Amyrax VPN is a free, open-source app for Android, Windows and Linux. It needs no account, no server and no config. Press the button and it tries different routes on your own network, connects with the best one, and moves to another by itself if that one gets weak.
+Amyrax VPN is a free, open-source app for Android, Windows, Linux and macOS. It needs no account, no server and no config. Press the button and it tries different routes on your own network, connects with the best one, and moves to another by itself if that one gets weak.
 
 It also remembers what worked on each network, so the next connection is quicker.
 
@@ -70,6 +71,8 @@ To get a particular country, pick it from the Location row.
 </tr>
 </table>
 
+**On macOS**, the connection and kill switch cover only apps that use the system web proxy. Other traffic goes directly. Per-app routing is unavailable on Mac.
+
 ## Download
 
 | Device | File |
@@ -79,7 +82,7 @@ To get a particular country, pick it from the Location row.
 | Not sure which phone | [universal](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-universal.apk), installs on all of them but is larger |
 | Android emulator | [x86_64](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-x86_64.apk) |
 | **Windows 10 and 11** | [installer (msi)](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.msi) or [without installing (zip)](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.zip) |
-| **macOS 13+ (Apple Silicon)** | [Download and install the Mac app](desktop/README.md#install-on-macos) · web proxy mode only |
+| **macOS 13+ (Apple Silicon)** | [Download ZIP](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/download/macos-v1.0.0/AmyraxVPN-1.0.0-macos-arm64.zip) · [Installation guide](desktop/README.md#install-on-macos) · web proxy only |
 | **Linux** | [linux-x64](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-linux-x64.tar.gz) |
 
 Android 7 or newer. The app tells you when a new version is out.
@@ -97,6 +100,15 @@ Open the msi file and finish the installation. It needs Windows 10 version 1903 
 
 - If Windows shows the blue page “Windows protected your PC”, that is because the file has no commercial signature yet. If you got it from this page, choose <b>More info</b>, then <b>Run anyway</b>.
 - When you connect, Windows asks for permission to make the tunnel. Choose <b>Yes</b>.
+
+</details>
+
+<details><summary><b>Installing on macOS</b></summary>
+<br>
+
+On an Apple Silicon Mac running macOS 13 or later, unzip the download and drag <code>AmyraxVPN.app</code> to <code>Applications</code>. When you connect, macOS may ask for permission to change the proxy settings.
+
+The app has an ad hoc signature and has not been notarized by Apple, so macOS may block it from opening.
 
 </details>
 

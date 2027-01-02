@@ -3,8 +3,9 @@
 <p align="center">
 <a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.msi"><img src=".github/readme/windows-fa.webp" width="49%" alt="دانلود برای ویندوز"></a>
 <a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-arm64-v8a.apk"><img src=".github/readme/android-fa.webp" width="49%" alt="دانلود برای اندروید"></a>
-<a href="https://t.me/AmyraxVPN"><img src=".github/readme/channel-fa.webp" width="49%" alt="کانال تلگرام: t.me/AmyraxVPN"></a>
+<a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/download/macos-v1.0.0/AmyraxVPN-1.0.0-macos-arm64.zip"><img src=".github/readme/macos-fa.webp" width="49%" alt="دانلود برای مک با اپل سیلیکون"></a>
 <a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-linux-x64.tar.gz"><img src=".github/readme/linux-fa.webp" width="49%" alt="دانلود برای لینوکس"></a>
+<a href="https://t.me/AmyraxVPN"><img src=".github/readme/channel-fa.webp" width="49%" alt="کانال تلگرام: t.me/AmyraxVPN"></a>
 </p>
 
 <div align="center">
@@ -13,7 +14,7 @@
 <a href="https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/AmyraxVPN-Main/Amyrax-VPN/total?label=downloads&color=2FB98A&style=flat-square&labelColor=14121F"></a>
 <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPLv3-8E7BFF?style=flat-square&labelColor=14121F"></a>
 
-**فارسی** · [English](./README.en.md) · [همه‌ی فایل‌ها](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest)
+**فارسی** · [English](./README.en.md) · [همه‌ی فایل‌ها](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases)
 
 </div>
 
@@ -21,7 +22,7 @@
 
 ## فقط دکمه رو بزن
 
-‏Amyrax VPN یه برنامه‌ی رایگان و متن‌باز برای اندروید، ویندوز و لینوکسه. نه حساب می‌خواد، نه سرور، نه کانفیگ. دکمه رو که بزنی، راه‌های مختلف رو روی اینترنت خودت امتحان می‌کنه، با بهترینشون وصل می‌شه و اگه اون راه ضعیف شد، خودش سراغ یکی دیگه می‌ره.
+‏Amyrax VPN رایگان و متن‌بازه و روی اندروید، ویندوز، لینوکس و مک اجرا می‌شه. نه حساب می‌خواد، نه سرور، نه کانفیگ. دکمه رو که بزنی، راه‌های مختلف رو روی اینترنت خودت امتحان می‌کنه، با بهترینشون وصل می‌شه و اگه اون راه ضعیف شد، خودش سراغ یکی دیگه می‌ره.
 
 دفعه‌ی بعد هم یادشه کدوم راه روی همین اینترنت بهتر جواب داده و زودتر وصل می‌شه.
 
@@ -72,6 +73,8 @@
 </tr>
 </table>
 
+**روی مک** اتصال و کلید قطع اضطراری فقط برای برنامه‌هایی کار می‌کنن که از پروکسی وب سیستم استفاده می‌کنن. بقیهٔ ترافیک مستقیم رد می‌شه و نمی‌تونی برای هر برنامه مسیر جدا تعیین کنی.
+
 ## دانلود
 
 | دستگاه | فایل |
@@ -81,7 +84,7 @@
 | نمی‌دونی گوشیت کدومه | [universal](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-universal.apk)، روی همه نصب می‌شه ولی حجمش بیشتره |
 | شبیه‌ساز اندروید | [x86_64](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-x86_64.apk) |
 | **ویندوز ۱۰ و ۱۱** | [نصبی (msi)](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.msi) یا [بدون نصب (zip)](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.zip) |
-| **مک‌اواس ۱۳ به بالا (اپل سیلیکون)** | [دانلود و نصب برنامهٔ مک](desktop/README.md#install-on-macos) · فقط پروکسی وب |
+| **مک‌اواس ۱۳ به بالا (اپل سیلیکون)** | [دانلود مستقیم ZIP](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/download/macos-v1.0.0/AmyraxVPN-1.0.0-macos-arm64.zip) · [راهنمای نصب](desktop/README.md#install-on-macos) · فقط پروکسی وب |
 | **لینوکس** | [linux-x64](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-linux-x64.tar.gz) |
 
 اندروید ۷ به بالا. نسخه‌ی جدید که بیاد، خود برنامه خبرت می‌کنه.
@@ -99,6 +102,15 @@
 
 - اگه ویندوز صفحه‌ی آبی «Windows protected your PC» رو نشون داد، دلیلش اینه که فایل هنوز امضای تجاری نداره. اگه فایل رو از همین صفحه گرفتی، <b>More info</b> و بعد <b>Run anyway</b> رو بزن.
 - موقع وصل شدن، ویندوز برای ساختن تونل اجازه می‌خواد. <b>Yes</b> رو بزن.
+
+</details>
+
+<details><summary><b>نصب روی مک</b></summary>
+<br>
+
+روی مک‌های اپل سیلیکون (سری M) با macOS 13 یا جدیدتر، فایل ZIP رو باز کن و <code>AmyraxVPN.app</code> رو به پوشهٔ <code>Applications</code> بکش. موقع اتصال ممکنه مک برای تغییر تنظیمات پروکسی اجازه بخواد.
+
+این نسخه امضای محلی داره و تأییدیهٔ اپل (Notarization) نگرفته، برای همین ممکنه مک جلوی باز شدنش رو بگیره.
 
 </details>
 
