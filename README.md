@@ -81,6 +81,7 @@
 | نمی‌دونی گوشیت کدومه | [universal](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-universal.apk)، روی همه نصب می‌شه ولی حجمش بیشتره |
 | شبیه‌ساز اندروید | [x86_64](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-x86_64.apk) |
 | **ویندوز ۱۰ و ۱۱** | [نصبی (msi)](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.msi) یا [بدون نصب (zip)](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.zip) |
+| **مک‌اواس** | [ساخت برنامهٔ مک از کد منبع](desktop/README.md#build-for-macos) · فقط پروکسی وب |
 | **لینوکس** | [linux-x64](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-linux-x64.tar.gz) |
 
 اندروید ۷ به بالا. نسخه‌ی جدید که بیاد، خود برنامه خبرت می‌کنه.

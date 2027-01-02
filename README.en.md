@@ -79,6 +79,7 @@ To get a particular country, pick it from the Location row.
 | Not sure which phone | [universal](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-universal.apk), installs on all of them but is larger |
 | Android emulator | [x86_64](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-x86_64.apk) |
 | **Windows 10 and 11** | [installer (msi)](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.msi) or [without installing (zip)](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-windows-x64.zip) |
+| **macOS** | [Build the Mac app from source](desktop/README.md#build-for-macos) · web proxy mode only |
 | **Linux** | [linux-x64](https://github.com/AmyraxVPN-Main/Amyrax-VPN/releases/latest/download/AmyraxVPN-1.0.0-linux-x64.tar.gz) |
 
 Android 7 or newer. The app tells you when a new version is out.

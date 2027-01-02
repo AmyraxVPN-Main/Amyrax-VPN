@@ -23,6 +23,7 @@ internal object Programs {
     fun of(path: String): Program = finder.of(path)
     fun key(path: String): String = path
     fun entry(path: String): DesktopEntry? = if (path.startsWith(APP)) finder.entry(path.removePrefix(APP)) else null
+    fun executable(path: String): String? = entry(path)?.program
     fun shown(path: String): String = path.removePrefix(APP)
     fun exists(path: String): Boolean = if (path.startsWith(APP)) entry(path) != null else File(path).isFile
 

@@ -15,15 +15,20 @@ internal object OwnPrograms {
     const val GATE = "amyrax-gate"
     private const val BINDER = "libamyrax-bind.so"
 
-    val ALL = listOf(
+    val ALL = if (OwnSystem.mac) listOf(
+        "libaether.dylib", "libaether_jni.dylib", "libDirect.dylib", "libdirect_jni.dylib",
+        XRAY, PSIPHON, TOR, PLUGIN, BYEDPI, "libevent-2.1.7.dylib", "amyrax-proxy",
+    ) else listOf(
         "libaether.so", "libaether_jni.so", "libDirect.so", "libdirect_jni.so",
         XRAY, PSIPHON, TOR, PLUGIN, BYEDPI, GATE, TUNNEL, BINDER,
     )
 
     /** Below `runtime` in the sources, as the packager calls it too. */
-    const val FOLDER = "linux-x64"
+    val FOLDER = OwnPackage.SUFFIX
 
-    fun dataFolder(property: (String) -> String?, environment: (String) -> String?): File = File(
+    fun dataFolder(property: (String) -> String?, environment: (String) -> String?): File = if (OwnSystem.mac) {
+        File(property("user.home"), "Library/Application Support/Amyrax VPN")
+    } else File(
         environment("XDG_DATA_HOME")?.takeIf { it.startsWith("/") } ?: "${property("user.home")}/.local/share",
         "amyrax-vpn",
     )
@@ -31,7 +36,7 @@ internal object OwnPrograms {
     /** OpenVPN is a part of the system on Linux; a copy beside the others comes first. */
     fun file(folder: File, name: String): File {
         val own = File(folder, name)
-        if (name != OPENVPN || own.isFile) return own
+        if (OwnSystem.mac || name != OPENVPN || own.isFile) return own
         return listOf("/usr/bin", "/usr/sbin", "/usr/local/bin", "/usr/local/sbin").map { File(it, name) }.firstOrNull { it.canExecute() } ?: own
     }
 
@@ -47,6 +52,7 @@ internal object OwnPrograms {
 
     /** For programs that do not know the adapter of the engines themselves. */
     fun tie(builder: ProcessBuilder, folder: File) {
+        if (OwnSystem.mac) return
         val libraries = folder.absolutePath
         builder.environment()["LD_PRELOAD"] = File(libraries, BINDER).path
         if (File(builder.command().first()).parentFile?.absolutePath == libraries) builder.environment()["LD_LIBRARY_PATH"] = libraries
@@ -70,7 +76,8 @@ internal object OwnPrograms {
 
     /** Started like this, the new copy does not end with this one. */
     fun launch(program: File) {
-        ProcessBuilder("setsid", "--fork", program.path)
+        val command = if (OwnSystem.mac) listOf(program.path) else listOf("setsid", "--fork", program.path)
+        ProcessBuilder(command)
             .redirectInput(File("/dev/null")).redirectOutput(File("/dev/null")).redirectError(File("/dev/null")).start()
     }
 }

@@ -22,8 +22,8 @@ object SystemClock {
 object Build {
     @JvmField val MANUFACTURER: String = OwnSystem.maker ?: "PC"
     @JvmField val MODEL: String = OwnSystem.model ?: "PC"
-    @JvmField val SUPPORTED_ABIS: Array<String> = arrayOf("x86_64")
-    @JvmField val SUPPORTED_64_BIT_ABIS: Array<String> = arrayOf("x86_64")
+    @JvmField val SUPPORTED_ABIS = arrayOf(if (System.getProperty("os.arch") == "aarch64") "arm64-v8a" else "x86_64")
+    @JvmField val SUPPORTED_64_BIT_ABIS = SUPPORTED_ABIS.copyOf()
 
     object VERSION {
         const val SDK_INT = 35

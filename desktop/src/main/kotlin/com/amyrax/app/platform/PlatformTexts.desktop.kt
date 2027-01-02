@@ -3,7 +3,25 @@ package com.amyrax.app.platform
 import com.amyrax.desktop.net.tunnel.WholeComputer
 import com.amyrax.desktop.system.SystemWords
 
-internal fun platformText(text: String): String = WholeComputer.homeText(text) ?: PC_TEXTS[text]?.let(SystemWords::fit) ?: text
+internal fun platformText(text: String): String {
+    if (!PlatformFeatures.WHOLE_COMPUTER) {
+        when (text) {
+            "Tunnel (VPN)" -> return "macOS system proxy"
+            "تونل (VPN)" -> return "پروکسی سیستم مک"
+            "Routes device traffic through the VPN, subject to your app routing rules." ->
+                return "Only apps that use the macOS web proxy are covered. Other traffic goes directly."
+            "ترافیک دستگاه طبق تنظیمات مسیریابی برنامه‌ها از VPN عبور می‌کند." ->
+                return "فقط برنامه‌هایی که از پروکسی وب مک استفاده می‌کنند وصل می‌شوند. بقیهٔ ترافیک مستقیم است."
+            "Your connection is secure" -> return "Connected for apps using the proxy"
+            "اتصال شما امنه" -> return "برنامه‌های سازگار با پروکسی متصل‌اند"
+            "If the VPN drops, other apps stay offline until you reconnect or turn this off. Tunnel mode only." ->
+                return "If the connection drops, only apps using the macOS web proxy are blocked."
+            "اگر VPN قطع شود، دسترسی برنامه‌ها به اینترنت بسته می‌شود. برای برقراری دسترسی، VPN را دوباره وصل کنید یا این گزینه را خاموش کنید. فقط در حالت تونل فعال است." ->
+                return "اگر اتصال قطع شود، فقط دسترسی برنامه‌هایی که از پروکسی وب مک استفاده می‌کنند بسته می‌شود."
+        }
+    }
+    return WholeComputer.homeText(text) ?: PC_TEXTS[text]?.let(SystemWords::fit) ?: text
+}
 
 private const val LRI = "\u2068"
 private const val LRI_LTR = "\u2066"

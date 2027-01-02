@@ -1,14 +1,36 @@
 # The desktop version
 
 The same app as on Android: `app/src/main/java` is compiled for the desktop together with what only a computer needs.
-The Linux version is made on a PC (below); the Windows version on a clean Windows machine of GitHub, see "Build for Windows".
+Build on the operating system you want to run. The Gradle project selects the host by default.
 
 | Folder | What |
 |---|---|
 | `src/main`, `src/compat` | window, tray, controller of the tunnel, and the small part of Android the shared code asks for |
-| `src/linux`, `src/windows` | what differs between the systems |
+| `src/linux`, `src/windows`, `src/macos`, `src/unix` | what differs between the systems |
 | `native` | the tunnel helper and our additions to the engines; [how the helper is spoken to](native/tunnel/PROTOCOL.md) |
 | `packaging` | installer, icons and licences |
+
+## Build for macOS
+
+Use a native JDK 17 with jlink and jpackage, Xcode Command Line Tools, CMake, Git, Python 3, Go 1.26.10 or later and Rust 1.88 or later.
+From the repository root, run
+
+```sh
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+desktop/native/build-macos.sh
+./gradlew -p desktop test packageMac
+open desktop/build/compose/binaries/main/app/AmyraxVPN.app
+```
+
+The build targets macOS 13 or later and the architecture of the build machine. The self-contained app and its Java runtime are also in
+`desktop/build/macos/AmyraxVPN-<version>-macos-<arch>.zip`. The app uses a local ad hoc signature and has no Apple notarization.
+For a JDK outside the system Java folders, set `JAVA_HOME` to its `Contents/Home` directory.
+
+The default mode sets the web and secure web proxies on the primary network service while connected. macOS may request permission.
+Only traffic that honors those proxy settings is covered, including when the kill switch is active. The app has no whole-device tunnel,
+per-app routing or OpenVPN exits on macOS. Manual proxy mode leaves the system settings alone.
+The helper restores the previous settings on disconnect or when the app exits. If the Mac loses power, reopen Amyrax to recover them.
+App data lives in `~/Library/Application Support/Amyrax VPN`.
 
 ## Build for Linux
 
@@ -33,7 +55,7 @@ On a PC of your own you need Visual Studio 2022 with C++, LLVM, Rust, Go and JDK
 
 Tests: `./gradlew -p desktop test -PamyraxTarget=linux`, and `cargo test --lib` in `desktop/native/tunnel`.
 
-## How it connects
+## How Linux connects
 
 NetworkManager makes a network adapter that belongs to the user, so nothing asks for a password and nothing runs as root. When
 the app ends, in whatever way, the adapter goes with its routes and its DNS server. Where NetworkManager is missing or does not allow it, or

@@ -33,6 +33,7 @@ import com.amyrax.app.engine.EngineModeStore
 import com.amyrax.app.logging.AppLogRepository
 import com.amyrax.app.logging.LogSource
 import com.amyrax.app.platform.LocalPorts
+import com.amyrax.app.platform.PlatformFeatures
 import com.amyrax.app.settings.AdvancedSettingsStore
 import com.amyrax.app.settings.CONNECTION_MODE_PROXY
 import com.amyrax.app.settings.SettingsBackup
@@ -118,6 +119,7 @@ object DesktopTunnel {
     }
 
     fun start(context: Context, programs: File) {
+        if (!PlatformFeatures.WHOLE_COMPUTER) return
         val settings = TunnelSettings(context)
         val advanced = AdvancedSettingsStore(context)
         val program = File(programs, OwnPrograms.TUNNEL)

@@ -58,7 +58,7 @@ val linuxAppFolder = tasks.register("linuxAppFolder") {
     inputs.dir(here.resolve("licenses"))
     inputs.file(here.resolve("icons/app.png"))
     changed.forEach { inputs.files(fileTree(native.resolve(it))) }
-    inputs.file(native.resolve("build-linux.sh"))
+    inputs.files(native.resolve("build-linux.sh"), native.resolve("build-common.sh"))
     outputs.dir(appFolder)
     doLast {
         val folder = appFolder.get().asFile
@@ -72,7 +72,7 @@ val linuxAppFolder = tasks.register("linuxAppFolder") {
                 rename("estedad", "Estedad"); rename("plus-jakarta-sans", "Plus-Jakarta-Sans")
                 into("licenses")
             }
-            from(native.resolve("build-linux.sh")) { into("licenses/changed-engines") }
+            from(listOf(native.resolve("build-linux.sh"), native.resolve("build-common.sh"))) { into("licenses/changed-engines") }
             changed.forEach { name ->
                 from(native.resolve(name)) { include("*.patch", "*.go", "*.c", "*.h", "*.sh"); into("licenses/changed-engines/$name") }
             }

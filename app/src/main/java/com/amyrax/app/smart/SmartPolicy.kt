@@ -85,13 +85,13 @@ object SmartPolicy {
                     add(route(SmartRouteKind.POW_PSIPHON))
                     add(route(SmartRouteKind.POW_DOUBLE))
                     if (catalog.openDirect == null) {
-                        add(route(SmartRouteKind.DIRECT_RISEUP))
+                        if (catalog.openVpn) add(route(SmartRouteKind.DIRECT_RISEUP))
                         add(route(SmartRouteKind.DIRECT_PSIPHON))
                     } else {
                         add(route(SmartRouteKind.DIRECT))
                     }
                     add(route(SmartRouteKind.POW_CHAIN))
-                    add(route(SmartRouteKind.TOR_RISEUP))
+                    if (catalog.openVpn) add(route(SmartRouteKind.TOR_RISEUP))
                 }
             } else {
                 listOf(

@@ -7,10 +7,14 @@ plugins {
     id("org.jetbrains.compose") version "1.7.3"
 }
 
-/** The system the app is made for: "windows" or "linux". Without a choice, the one of this computer. */
-val madeFor = providers.gradleProperty("amyraxTarget").orNull ?: if (System.getProperty("os.name").startsWith("Windows")) "windows" else "linux"
-check(madeFor in listOf("windows", "linux")) { "amyraxTarget is windows or linux" }
-val runtimeFolder = file("runtime/$madeFor-x64")
+val madeFor = providers.gradleProperty("amyraxTarget").orNull ?: when {
+    System.getProperty("os.name").startsWith("Windows") -> "windows"
+    System.getProperty("os.name").startsWith("Mac") -> "macos"
+    else -> "linux"
+}
+check(madeFor in listOf("windows", "linux", "macos")) { "amyraxTarget is windows, linux or macos" }
+val architecture = if (madeFor == "macos" && System.getProperty("os.arch") == "aarch64") "arm64" else "x64"
+val runtimeFolder = file("runtime/$madeFor-$architecture")
 
 val app = file("../app")
 val androidBuild = app.resolve("build.gradle.kts").readText()
@@ -122,6 +126,7 @@ kotlin {
         kotlin.srcDir(sharedSources)
         kotlin.srcDir("src/compat/kotlin")
         kotlin.srcDir("src/$madeFor/kotlin")
+        if (madeFor != "windows") kotlin.srcDir("src/unix/kotlin")
         val phoneFiles = org.gradle.api.tasks.util.PatternSet().include(androidOnly).asSpec
         kotlin.exclude { !it.isDirectory && it.file.startsWith(sharedSources) && phoneFiles.isSatisfiedBy(it) }
     }
@@ -129,6 +134,7 @@ kotlin {
         val sharedTests = app.resolve("src/test/java")
         kotlin.srcDir(sharedTests)
         kotlin.srcDir("src/$madeFor/test")
+        if (madeFor != "windows") kotlin.srcDir("src/unix/test")
         val phoneTests = org.gradle.api.tasks.util.PatternSet().include(androidOnlyTests).asSpec
         kotlin.exclude { !it.isDirectory && it.file.startsWith(sharedTests) && phoneTests.isSatisfiedBy(it) }
     }
@@ -158,7 +164,9 @@ tasks.named<Test>("test") {
     workingDir(prepareTestFolder.map { it.destinationDir })
     systemProperty("http.keepAlive", "false")
     // XrayTestBed looks for these from the project folder.
-    systemProperty("amyrax.runtime", System.getProperty("amyrax.runtime") ?: runtimeFolder.path)
+    val runtime = System.getProperty("amyrax.runtime") ?: runtimeFolder.path
+    systemProperty("amyrax.runtime", runtime)
+    if (madeFor == "macos") systemProperty("java.library.path", runtime)
     systemProperty("amyrax.aar", System.getProperty("amyrax.aar") ?: app.resolve("libs/libv2ray-native-tun.aar").path)
     // ui.ScreensTest writes its pictures here.
     for (name in listOf("screens.out", "screens.only")) System.getProperty(name)?.let { systemProperty(name, it) }
@@ -193,6 +201,7 @@ compose.desktop.application {
     )
     // Gives memory the drawing has freed back to the system: about 70 MB less while the window is open.
     if (madeFor == "linux") jvmArgs("-XX:TrimNativeHeapInterval=4000")
+    if (madeFor == "macos") jvmArgs("-Dapple.awt.application.name=Amyrax VPN")
     nativeDistributions {
         packageName = "AmyraxVPN"
         packageVersion = appVersionName.split('.').let { "${it[0]}.${it[1]}.$appVersionCode" }
@@ -206,6 +215,10 @@ compose.desktop.application {
         )
         windows { iconFile.set(file("packaging/icons/app.ico")) }
         linux { iconFile.set(file("packaging/icons/app.png")) }
+        macOS {
+            bundleID = "com.amyrax.vpn"
+            iconFile.set(layout.buildDirectory.file("macos/AmyraxVPN.icns"))
+        }
     }
 }
 
@@ -231,6 +244,7 @@ tasks.register<JavaExec>("live") {
 
 extra["amyraxVersionName"] = appVersionName
 extra["amyraxVersionCode"] = appVersionCode
+extra["amyraxRuntime"] = runtimeFolder.path
 extra["amyraxPackaging"] = file("packaging").path
 apply(from = "packaging/common.gradle.kts")
 apply(from = "packaging/$madeFor.gradle.kts")

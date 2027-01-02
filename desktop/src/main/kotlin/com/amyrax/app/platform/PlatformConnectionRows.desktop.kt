@@ -52,6 +52,7 @@ import com.amyrax.app.ui.theme.AmyraxColors
 
 @Composable
 internal fun PlatformConnectionRows() {
+    if (!PlatformFeatures.WHOLE_COMPUTER) return
     val context = LocalContext.current
     val store = remember(context) { AdvancedSettingsStore(context) }
     val advanced by store.state.collectAsStateWithLifecycle()

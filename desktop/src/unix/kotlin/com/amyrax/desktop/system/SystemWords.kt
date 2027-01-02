@@ -1,6 +1,6 @@
 package com.amyrax.desktop.system
 
-/** The sentences of the desktop app are written for Windows; this changes the parts that are not true on Linux. */
+/** The sentences of the desktop app are written for Windows; this changes the parts that are different on Unix desktops. */
 internal object SystemWords {
     fun fit(text: String): String {
         if (MARKS.none { it in text }) return text
