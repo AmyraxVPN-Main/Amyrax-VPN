@@ -46,15 +46,21 @@ byedpi() {
 
 cores() {
   local java="${JAVA_HOME:?set JAVA_HOME to a JDK 17}"
+  local target
+  target=$(rustc --print host-tuple)
+  export RUSTFLAGS="--remap-path-prefix=$S=/amyrax --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+  export CFLAGS="-ffile-prefix-map=$S=/amyrax -ffile-prefix-map=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+  export CXXFLAGS="$CFLAGS"
   # Direct builds a second, incompatible libaether without the PoW exports.
   for core in aether direct; do
     local lib=aether
     [ "$core" != direct ] || lib=Direct
     export CARGO_TARGET_DIR="$W/target-$core"
     # Keep the Mach-O symbol table aligned for the Apple linker.
-    cargo rustc --locked --release --lib --manifest-path "$S/core/$core/Cargo.toml" -- -C strip=none
-    install -m755 "$CARGO_TARGET_DIR/release/lib$lib.dylib" "$O/"
+    cargo rustc --locked --target "$target" --release --lib --manifest-path "$S/core/$core/Cargo.toml" -- -C strip=none
+    install -m755 "$CARGO_TARGET_DIR/$target/release/lib$lib.dylib" "$O/"
     install_name_tool -id "@loader_path/lib$lib.dylib" "$O/lib$lib.dylib"
+    strip -S "$O/lib$lib.dylib"
     codesign -fs - "$O/lib$lib.dylib"
   done
   bridge() {
